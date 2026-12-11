@@ -1,3 +1,7 @@
+# Учебные модули
+
+- [Модуль 4. CDC из PostgreSQL с Debezium и мониторинг Kafka Connect](src/main/java/org/aldorion/module4practice/README.md)
+
 # Первый запуск
 
 1. Запуск Kafka и UI:

@@ -1,0 +1,40 @@
+excludeJvmMetrics: true
+
+includeObjectNames:
+  - 'kafka.connect:type=connector-metrics,connector=*'
+  - 'kafka.connect:type=connector-task-metrics,connector=*,task=*'
+  - 'kafka.connect:type=source-task-metrics,connector=*,task=*'
+  - 'debezium.postgres:type=connector-metrics,context=streaming,server=practice-cdc,*'
+
+rules:
+  - pattern: 'kafka.connect<type=connector-metrics, connector=([^,>]+)><>status: (\w+)'
+    name: kafka_connect_connector_status
+    help: Current Kafka Connect connector state.
+    labels:
+      connector: '$1'
+      state: '$2'
+    value: 1
+    type: GAUGE
+
+  - pattern: 'kafka.connect<type=connector-task-metrics, connector=([^,>]+), task=(\d+)><>status: (\w+)'
+    name: kafka_connect_task_status
+    help: Current Kafka Connect task state.
+    labels:
+      connector: '$1'
+      task: '$2'
+      state: '$3'
+    value: 1
+    type: GAUGE
+
+  - pattern: 'kafka.connect<type=source-task-metrics, connector=([^,>]+), task=(\d+)><>source-record-write-total'
+    name: kafka_connect_source_records_written_total
+    help: Number of source task records written to Kafka.
+    labels:
+      connector: '$1'
+      task: '$2'
+    type: COUNTER
+
+  - pattern: 'debezium.postgres<[^>]*><>MilliSecondsBehindSource'
+    name: debezium_postgres_lag_milliseconds
+    help: Time between the last change event and its processing by Debezium.
+    type: GAUGE

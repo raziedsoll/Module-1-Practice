@@ -1,0 +1,35 @@
+BEGIN;
+
+CREATE TABLE public.users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE public.orders (
+    id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES public.users(id),
+    product_name VARCHAR(100),
+    quantity INT,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE public.users REPLICA IDENTITY FULL;
+ALTER TABLE public.orders REPLICA IDENTITY FULL;
+CREATE PUBLICATION practice_publication FOR TABLE public.users, public.orders;
+
+INSERT INTO public.users (name, email) VALUES
+    ('John Doe', 'john@example.com'),
+    ('Jane Smith', 'jane@example.com'),
+    ('Alice Johnson', 'alice@example.com'),
+    ('Bob Brown', 'bob@example.com');
+
+INSERT INTO public.orders (user_id, product_name, quantity) VALUES
+    (1, 'Product A', 2),
+    (1, 'Product B', 1),
+    (2, 'Product C', 5),
+    (3, 'Product D', 3),
+    (4, 'Product E', 4);
+
+COMMIT;
