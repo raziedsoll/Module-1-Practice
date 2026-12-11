@@ -1,0 +1,23 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "practice",
+  "database.password": "practice",
+  "database.dbname": "practice",
+  "plugin.name": "pgoutput",
+  "slot.name": "practice_slot",
+  "publication.name": "practice_publication",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "public\\.users,public\\.orders",
+  "topic.prefix": "practice-cdc",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1",
+  "snapshot.mode": "initial",
+  "tombstones.on.delete": "true",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

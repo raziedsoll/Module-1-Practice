@@ -1,0 +1,70 @@
+{
+  "uid": "practice-postgres-cdc",
+  "title": "PostgreSQL CDC в Kafka",
+  "schemaVersion": 41,
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Записи, отправленные в Kafka",
+      "description": "Счётчик Kafka Connect с момента запуска задачи. Событие удаления и tombstone считаются отдельно.",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "practice-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "decimals": 0}},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kafka_connect_source_records_written_total{connector=\"practice-postgres\"})",
+          "legendFormat": "Записи"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Скорость записи в Kafka",
+      "description": "Среднее число записей в секунду за последнюю минуту.",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "practice-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "unit": "suffix: зап./с"}},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(kafka_connect_source_records_written_total{connector=\"practice-postgres\"}[1m]))",
+          "legendFormat": "Записи в секунду"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Состояние Kafka Connect и Debezium",
+      "description": "1 означает, что Prometheus получает метрики, коннектор работает или задача работает, в зависимости от линии. 0 означает недоступность экспортёра либо что коннектор или задача вне состояния RUNNING.",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "practice-prometheus"},
+      "fieldConfig": {
+        "defaults": {"min": 0, "max": 1, "decimals": 0, "custom": {"lineInterpolation": "stepAfter"}}
+      },
+      "targets": [
+        {"refId": "A", "expr": "max(up{job=\"kafka-connect\"}) or vector(0)", "legendFormat": "Экспортёр доступен"},
+        {"refId": "B", "expr": "max(kafka_connect_connector_status{connector=\"practice-postgres\",state=\"running\"}) or vector(0)", "legendFormat": "Коннектор RUNNING"},
+        {"refId": "C", "expr": "max(kafka_connect_task_status{connector=\"practice-postgres\",state=\"running\"}) or vector(0)", "legendFormat": "Задача RUNNING"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Задержка обработки изменений PostgreSQL",
+      "description": "Разница между временем последнего изменения в PostgreSQL и временем его обработки Debezium. Появляется после первого изменения из WAL.",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "practice-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "unit": "ms"}},
+      "targets": [
+        {"refId": "A", "expr": "debezium_postgres_lag_milliseconds >= 0", "legendFormat": "Задержка Debezium"}
+      ]
+    }
+  ]
+}

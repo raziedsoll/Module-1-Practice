@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: Module-4-Practice
+  main:
+    keep-alive: true
+    web-application-type: none
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    consumer:
+      group-id: module4-cdc-demo-${random.uuid}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        "[allow.auto.create.topics]": false
+    listener:
+      ack-mode: manual
+cdc:
+  topics:
+    users: practice-cdc.public.users
+    orders: practice-cdc.public.orders
