@@ -1,0 +1,111 @@
+name: module5-security
+
+x-broker: &broker
+  image: &kafka-image confluentinc/cp-kafka:7.9.2
+  stop_grace_period: 60s
+  depends_on:
+    zookeeper:
+      condition: service_healthy
+  networks: [default, coordination]
+  environment:
+    KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+  entrypoint: ["bash", "/config/start-broker.sh"]
+  healthcheck:
+    test: >-
+      kafka-topics --bootstrap-server localhost:29092
+      --command-config /config/client.properties --list
+    start_period: 60s
+    start_interval: 5s
+    interval: 60s
+    timeout: 15s
+    retries: 5
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.9.2
+    networks: [coordination]
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zk-data:/var/lib/zookeeper/data
+      - zk-log:/var/lib/zookeeper/log
+    healthcheck:
+      test: ["CMD-SHELL", "cub zk-ready localhost:2181 5"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
+  kafka-1:
+    <<: *broker
+    command: ["1", "9092"]
+    ports: ["127.0.0.1:9092:9092"]
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/kafka-1:/etc/kafka/secrets:ro
+      - kafka-1-data:/var/lib/kafka/data
+
+  kafka-2:
+    <<: *broker
+    command: ["2", "9093"]
+    ports: ["127.0.0.1:9093:9092"]
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/kafka-2:/etc/kafka/secrets:ro
+      - kafka-2-data:/var/lib/kafka/data
+
+  kafka-3:
+    <<: *broker
+    command: ["3", "9094"]
+    ports: ["127.0.0.1:9094:9092"]
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/kafka-3:/etc/kafka/secrets:ro
+      - kafka-3-data:/var/lib/kafka/data
+
+  init:
+    image: *kafka-image
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/admin:/etc/kafka/secrets:ro
+      - ./src/main/java/org/aldorion/module5practice/init.sh:/init.sh:ro
+    entrypoint: ["bash", "/init.sh"]
+
+  producer:
+    profiles: [cli]
+    image: *kafka-image
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/producer:/etc/kafka/secrets:ro
+    entrypoint: >-
+      kafka-console-producer --bootstrap-server kafka-1:29092,kafka-2:29092,kafka-3:29092
+      --producer.config /config/client.properties --sync
+
+  consumer:
+    profiles: [cli]
+    image: *kafka-image
+    volumes:
+      - ./src/main/java/org/aldorion/module5practice/config:/config:ro
+      - ./src/main/java/org/aldorion/module5practice/certs/consumer:/etc/kafka/secrets:ro
+    entrypoint: >-
+      kafka-console-consumer --bootstrap-server kafka-1:29092,kafka-2:29092,kafka-3:29092
+      --consumer.config /config/client.properties --group module5-consumer
+      --consumer-property enable.auto.commit=false --from-beginning
+
+networks:
+  coordination:
+    internal: true
+
+volumes:
+  zk-data:
+  zk-log:
+  kafka-1-data:
+  kafka-2-data:
+  kafka-3-data:
